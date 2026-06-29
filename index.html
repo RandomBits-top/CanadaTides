@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="TideTracker Canada - Beautiful, real-time tide tables and predictions for Canadian coastal locations.">
+    <title>TideTracker Canada | Premium Tide Predictions & Chart</title>
+    
+    <!-- PWA Meta Tags & Icons -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#030712">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="icon.svg">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Custom CSS Link -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Background Elements -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-logo">
+                    <i data-lucide="waves" class="logo-icon animate-wave"></i>
+                </div>
+                <div>
+                    <h1>TideTracker Canada</h1>
+                    <p class="subtitle">Real-time Tidal Tables & Predictions</p>
+                </div>
+            </div>
+            
+            <div class="controls-group">
+                <!-- Unit Switcher -->
+                <div class="toggle-container">
+                    <span class="toggle-label active" id="labelEnglish">English (ft)</span>
+                    <label class="switch">
+                        <input type="checkbox" id="unitToggle">
+                        <span class="slider round"></span>
+                    </label>
+                    <span class="toggle-label" id="labelMetric">Metric (m)</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Search and Selection Area -->
+        <section class="search-section card">
+            <div class="search-bar-wrapper">
+                <div class="input-wrapper">
+                    <i data-lucide="search" class="input-icon"></i>
+                    <input type="text" id="searchInput" placeholder="Enter beach, city, or province (e.g. Vancouver, Halifax, Victoria)..." autocomplete="off">
+                    <button id="clearSearch" class="clear-btn hidden" aria-label="Clear search">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                <button id="searchBtn" class="btn btn-primary">
+                    <span>Search</span>
+                </button>
+                <button id="geocodeBtn" class="btn btn-secondary" title="Use current location">
+                    <i data-lucide="map-pin"></i>
+                    <span>Locate Me</span>
+                </button>
+            </div>
+            
+            <div class="or-separator">
+                <span class="line"></span>
+                <span class="text">or select reference station</span>
+                <span class="line"></span>
+            </div>
+            
+            <div class="station-dropdown-wrapper">
+                <i data-lucide="anchor" class="dropdown-icon"></i>
+                <select id="stationSelect">
+                    <option value="" disabled selected>Loading Canadian tide stations...</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- Error & Alert display -->
+        <div id="alertBox" class="alert-container hidden">
+            <div class="alert-content">
+                <i data-lucide="alert-triangle" class="alert-icon"></i>
+                <span id="alertMessage"></span>
+            </div>
+            <button id="closeAlert" class="alert-close">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+
+        <!-- Main Dashboard Layout -->
+        <main class="dashboard-grid hidden" id="dashboard">
+            
+            <!-- Left Panel: Live Info and High/Low Tables -->
+            <div class="panel-left">
+                <!-- Current Tide Card -->
+                <div class="card current-tide-card">
+                    <div class="card-header">
+                        <h2>Current Tide</h2>
+                        <span class="live-indicator">
+                            <span class="ping-dot"></span>
+                            LIVE
+                        </span>
+                    </div>
+                    
+                    <div class="tide-display">
+                        <div class="tide-value-container">
+                            <span class="tide-height" id="currentHeight">--</span>
+                            <span class="tide-unit" id="currentUnit">ft</span>
+                        </div>
+                        <div class="tide-trend" id="tideTrend">
+                            <i data-lucide="trending-up" class="trend-icon"></i>
+                            <span id="trendText">Calculating...</span>
+                        </div>
+                    </div>
+                    
+                    <div class="next-event" id="nextEventCard">
+                        <div class="event-indicator">
+                            <i data-lucide="clock" class="event-icon"></i>
+                            <span id="nextEventLabel">Next Tide:</span>
+                        </div>
+                        <div class="event-details">
+                            <span class="event-countdown" id="nextEventCountdown">--:--:--</span>
+                            <span class="event-time" id="nextEventTime">at --:--</span>
+                        </div>
+                    </div>
+                    
+                    <div class="water-container">
+                        <div class="water-level" id="waterLevelVisual" style="height: 50%;">
+                            <div class="wave"></div>
+                            <div class="wave"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3-Day Tide Tables (Yesterday, Today, Tomorrow) -->
+                <div class="card tide-table-card">
+                    <div class="card-header">
+                        <h2>Tide Table (3 Days)</h2>
+                        <div class="date-selector-wrapper">
+                            <i data-lucide="calendar" class="calendar-icon"></i>
+                            <input type="date" id="dateSelect">
+                        </div>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table class="tide-table">
+                            <thead>
+                                <tr>
+                                    <th>Day</th>
+                                    <th>Tide</th>
+                                    <th>Time</th>
+                                    <th>Height</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tideTableBody">
+                                <!-- Dynamic rows go here -->
+                                <tr>
+                                    <td colspan="4" class="loading-cell">Loading predictions...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Chart and Details -->
+            <div class="panel-right">
+                <!-- Tide Chart Card -->
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <h2>Tide Graph (24h)</h2>
+                        <div class="chart-legend">
+                            <span class="legend-item"><span class="legend-color height-color"></span>Tide Level</span>
+                            <span class="legend-item"><span class="legend-color current-color"></span>Current Time</span>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="tideChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Station Info Card -->
+                <div class="card info-card">
+                    <div class="card-header">
+                        <h2>Station Details</h2>
+                        <i data-lucide="info" class="card-icon-right"></i>
+                    </div>
+                    
+                    <div class="details-list">
+                        <div class="details-item">
+                            <span class="detail-label">Official Name</span>
+                            <span class="detail-value" id="stationName">--</span>
+                        </div>
+                        <div class="details-item">
+                            <span class="detail-label">Station ID / Code</span>
+                            <span class="detail-value code" id="stationId">--</span>
+                        </div>
+                        <div class="details-item">
+                            <span class="detail-label">Alternative Name</span>
+                            <span class="detail-value" id="stationAltName">--</span>
+                        </div>
+                        <div class="details-item">
+                            <span class="detail-label">Coordinates</span>
+                            <span class="detail-value" id="stationCoords">--</span>
+                        </div>
+                        <div class="details-item">
+                            <span class="detail-label">Est. Timezone</span>
+                            <span class="detail-value" id="stationTimezone">--</span>
+                        </div>
+                        <div class="details-item hidden" id="distanceContainer">
+                            <span class="detail-label">Distance</span>
+                            <span class="detail-value text-highlight" id="stationDistance">--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- Welcome / Loading State Panel -->
+        <div class="welcome-panel card" id="welcomePanel">
+            <div class="welcome-content">
+                <i data-lucide="waves" class="welcome-icon animate-pulse"></i>
+                <h2>Welcome to TideTracker Canada</h2>
+                <p>Find real-time tide predictions, high/low tables, and interactive 24-hour charts for any coastal city, beach, or port in Canada.</p>
+                <div class="actions">
+                    <button class="btn btn-primary" id="welcomeLocateBtn">
+                        <i data-lucide="map-pin"></i>
+                        <span>Find Tide Near Me</span>
+                    </button>
+                </div>
+                <div class="quick-links">
+                    <p class="quick-title">Or browse popular locations:</p>
+                    <div class="chips-grid">
+                        <button class="chip" data-query="Victoria, BC">Victoria</button>
+                        <button class="chip" data-query="Vancouver, BC">Vancouver</button>
+                        <button class="chip" data-query="Prince Rupert, BC">Prince Rupert</button>
+                        <button class="chip" data-query="St. John's, NL">St. John's</button>
+                        <button class="chip" data-query="Halifax, NS">Halifax</button>
+                        <button class="chip" data-query="Quebec City, QC">Quebec City</button>
+                        <button class="chip" data-query="Churchill, MB">Churchill</button>
+                        <button class="chip" data-query="Saint John, NB">Saint John</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="app-footer">
+            <p>Data provided by <a href="https://www.tides.gc.ca/" target="_blank" rel="noopener">Fisheries and Oceans Canada (DFO) IWLS</a> and geolocated via <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a>. Not for navigational use.</p>
+        </footer>
+    </div>
+
+    <!-- Application Script -->
+    <script src="app.js"></script>
+</body>
+</html>

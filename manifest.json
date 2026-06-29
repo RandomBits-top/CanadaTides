@@ -1,0 +1,17 @@
+{
+  "name": "TideTracker Canada",
+  "short_name": "TideTracker",
+  "description": "Real-time Tidal Tables and predictions for Canada",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#030712",
+  "theme_color": "#030712",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
