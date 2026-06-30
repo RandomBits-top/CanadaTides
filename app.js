@@ -63,9 +63,28 @@ const elements = {
     tideChart: document.getElementById('tideChart')
 };
 
+// --- Cookie Utilities ---
+
+function setCookie(name, value, days) {
+    const expires = new Date();
+    expires.setTime(expires.getTime() + (days * 24 * 60 * 60 * 1000));
+    document.cookie = `${name}=${value};expires=${expires.toUTCString()};path=/`;
+}
+
+function getCookie(name) {
+    const nameEQ = name + "=";
+    const ca = document.cookie.split(';');
+    for (let i = 0; i < ca.length; i++) {
+        let c = ca[i];
+        while (c.charAt(0) === ' ') c = c.substring(1);
+        if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length);
+    }
+    return null;
+}
+
 // --- Initialization ---
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     // Initialize Lucide icons
     lucide.createIcons();
     
@@ -76,7 +95,19 @@ document.addEventListener('DOMContentLoaded', () => {
     setupEventListeners();
     
     // Load Canadian Tide Stations list
-    loadStationsList();
+    await loadStationsList();
+    
+    // Load last used station from cookie if available
+    const lastStationId = getCookie('lastStationId');
+    if (lastStationId && state.stations.length > 0) {
+        const station = state.stations.find(s => s.id === lastStationId);
+        if (station) {
+            selectStation(lastStationId);
+        } else {
+            // Clear invalid cookie
+            setCookie('lastStationId', '', -1);
+        }
+    }
 });
 
 // --- Event Listeners Setup ---
@@ -478,6 +509,10 @@ function updateDistanceDisplay(distKm) {
 // --- Station Selection & Data Loading ---
 
 function selectStation(stationId) {
+    // Save selected station ID in a cookie for persistence
+    if (stationId) {
+        setCookie('lastStationId', stationId, 30);
+    }
     const station = state.stations.find(s => s.id === stationId);
     if (!station) return;
     
